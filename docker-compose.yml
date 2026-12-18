@@ -1,0 +1,64 @@
+# One regional stack: Zebra -> lightwalletd -> Caddy (TLS). Only Caddy is published.
+# Facts verified from the Zebra book and lightwalletd README (2026-12-18). NOT yet run end to end.
+services:
+  zebra:
+    image: ${ZEBRA_IMAGE:-zfnd/zebra:8.0.1}
+    restart: unless-stopped
+    environment:
+      ZEBRA_NETWORK__NETWORK: ${ZEBRA_NETWORK:-Mainnet}
+      ZEBRA_RPC__LISTEN_ADDR: 0.0.0.0:8232      # reachable only on the internal network
+      ZEBRA_RPC__ENABLE_COOKIE_AUTH: "false"     # lightwalletd cannot read zebrad's cookie
+    volumes:
+      - zebra-cache:/home/zebra/.cache/zebra
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal, outbound]               # outbound for Zcash P2P (8233)
+    ports:
+      - "8233:8233"                              # P2P only. Never publish 8232 (RPC).
+
+  lightwalletd:
+    build:
+      context: ./lightwalletd
+      args:
+        LWD_VERSION: ${LWD_VERSION:-v0.7.0}
+    restart: unless-stopped
+    depends_on: [zebra]
+    command:
+      - --rpchost=zebra
+      - --rpcport=8232
+      - --rpcuser=unused                         # all four rpc flags are required; ignored by zebrad with cookie auth off
+      - --rpcpassword=unused
+      - --grpc-bind-addr=0.0.0.0:9067
+      - --no-tls-very-insecure                   # TLS is terminated by Caddy, internal network only
+      - --http-bind-addr=0.0.0.0:9068            # Prometheus metrics, internal only
+      - --data-dir=/var/lib/lightwalletd/db
+      - --log-file=/dev/stdout
+    volumes:
+      - lwd-db:/var/lib/lightwalletd/db
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+
+  caddy:
+    build: ./caddy                               # caddy + rate-limit plugin (see caddy/Dockerfile)
+    restart: unless-stopped
+    depends_on: [lightwalletd]
+    environment:
+      LWD_DOMAIN: ${LWD_DOMAIN:?set LWD_DOMAIN in .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "443:443"
+      - "80:80"
+    networks: [internal, outbound]
+
+volumes:
+  zebra-cache:
+  lwd-db:
+  caddy-data:
+
+networks:
+  internal:
+    internal: true
+  outbound: {}
