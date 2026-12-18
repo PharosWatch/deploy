@@ -1,16 +1,50 @@
 # deploy
 
-Reference deployment for a Zcash light-wallet server: Zebra (node), lightwalletd (light-wallet protocol) and Caddy (TLS, rate limit), on one host with Docker Compose. Node RPC is on an internal network only; only ports 80, 443 and 8233 are public.
+A reference setup for running a Zcash light-wallet server on one host with Docker Compose. Part of [PharosWatch](https://github.com/PharosWatch).
 
-**Status: files validate (`docker compose config`), but the stack has not been run end to end yet.** Measured disk, RAM and sync time will be added after the first real run.
+> **Status:** the files pass `docker compose config`, but the stack **has not been run end to end**. Do not rely on it in production yet.
 
-## Use
+## What is in the stack
+
+| Service | Role | Public ports |
+|---|---|---|
+| Zebra | Full node | 8233 (peer to peer) |
+| lightwalletd | Serves wallets over gRPC | none |
+| Caddy | TLS and per-IP rate limit | 80, 443 |
+
+The node's RPC port is on an internal network only.
+
+## Quick start
+
+You need Docker with Compose and a domain that points to the host.
+
 ```sh
-cp .env.example .env     # set your domain and contact address
+cp .env.example .env     # set LWD_DOMAIN
 docker compose up -d
 ```
-Runbooks: [docs/SECURITY.md](docs/SECURITY.md), [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 
-Check a running server with [lwd-conformance](https://github.com/pharoswatch/conformance).
+Then check the server with [lwd-conformance](https://github.com/PharosWatch/conformance).
 
-Unverified items: the Caddy rate-limit plugin build, the lightwalletd Go version in its Dockerfile, the lightwalletd image name, and the disk size needed.
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `LWD_DOMAIN` | Public host name (required) |
+| `ZEBRA_IMAGE` | Zebra container image |
+| `LWD_VERSION` | lightwalletd version to build |
+| `ZEBRA_NETWORK` | `Mainnet` or `Testnet` |
+
+## Runbooks
+
+- [Security](docs/SECURITY.md)
+- [Incident response](docs/INCIDENT_RESPONSE.md)
+- [Operations](docs/OPERATIONS.md)
+- [Launch checklist](docs/LAUNCH_CHECKLIST.md)
+
+## Not yet verified
+
+The Caddy rate-limit plugin build, the lightwalletd Dockerfile and image name, and the disk space needed.
+
+## License
+
+MIT
