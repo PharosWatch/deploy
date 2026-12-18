@@ -1,0 +1,15 @@
+{
+	order rate_limit before basicauth
+}
+
+# TLS in front of lightwalletd. gRPC is HTTP/2, spoken in plain h2c to the internal service.
+{$LWD_DOMAIN} {
+	rate_limit {
+		zone per_ip {
+			key    {remote_host}
+			events 600
+			window 1m
+		}
+	}
+	reverse_proxy h2c://lightwalletd:9067
+}
