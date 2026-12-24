@@ -1,9 +1,16 @@
 # One regional stack: Zebra -> lightwalletd -> Caddy (TLS). Only Caddy is published.
 # Facts verified from the Zebra book and lightwalletd README (2026-12-18). NOT yet run end to end.
+x-logging: &logging           # cap container logs so they cannot fill the disk
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   zebra:
     image: ${ZEBRA_IMAGE:-zfnd/zebra:8.0.1}
     restart: unless-stopped
+    logging: *logging
     environment:
       ZEBRA_NETWORK__NETWORK: ${ZEBRA_NETWORK:-Mainnet}
       ZEBRA_RPC__LISTEN_ADDR: 0.0.0.0:8232      # reachable only on the internal network
@@ -22,6 +29,7 @@ services:
       args:
         LWD_VERSION: ${LWD_VERSION:-v0.7.0}
     restart: unless-stopped
+    logging: *logging
     depends_on: [zebra]
     command:
       - --rpchost=zebra
@@ -42,6 +50,7 @@ services:
   caddy:
     build: ./caddy                               # caddy + rate-limit plugin (see caddy/Dockerfile)
     restart: unless-stopped
+    logging: *logging
     depends_on: [lightwalletd]
     environment:
       LWD_DOMAIN: ${LWD_DOMAIN:?set LWD_DOMAIN in .env}

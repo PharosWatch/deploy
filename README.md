@@ -20,10 +20,21 @@ You need Docker with Compose and a domain that points to the host.
 
 ```sh
 cp .env.example .env     # set LWD_DOMAIN
+scripts/preflight.sh     # read-only checks of settings, Docker and free disk
 docker compose up -d
 ```
 
-Then check the server with [lwd-conformance](https://github.com/PharosWatch/conformance).
+`preflight.sh` checks that the env file exists, the domain and network are set, Docker Compose is installed and there is enough free disk. The disk threshold (300 GB, change with `MIN_FREE_GB`) is a placeholder until mainnet use has been measured. It changes nothing on the host.
+
+## Check that it works
+
+```sh
+docker compose ps                                  # all three services running
+docker compose logs --tail 50 zebra lightwalletd   # sync progress and errors
+lwd-conformance check your.domain:443              # from another machine
+```
+
+`lwd-conformance` comes from the [conformance](https://github.com/PharosWatch/conformance) repo. Expect failures until the node has synced and lightwalletd has built its block cache. Then add the server to your [monitor](https://github.com/PharosWatch/monitor) config.
 
 ## Settings
 

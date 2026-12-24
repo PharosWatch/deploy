@@ -8,7 +8,7 @@
 ## Bring up a stack
 1. `cp deploy/.env.example deploy/.env` and set `LWD_DOMAIN`, and `ZEBRA_NETWORK` (`Testnet` first).
 2. Point the domain's DNS at the host. Open only 80, 443 and 8233 on the firewall.
-3. `docker compose up -d --build` from `deploy/`.
+3. Run `scripts/preflight.sh`, then `docker compose up -d --build`. Container logs are capped at 5 files of 50 MB each.
 4. Wait for Zebra to sync (long on first run; seeding from a snapshot is faster). lightwalletd builds its block cache afterwards (about an hour the first time per its docs).
 5. Check: `grpcurl <domain>:443 cash.z.wallet.sdk.rpc.CompactTxStreamer/GetLightdInfo` and then add the endpoint to the monitor config.
 
