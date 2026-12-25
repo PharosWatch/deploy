@@ -1,0 +1,10 @@
+# Used by scripts/smoke.sh: a private regtest chain, reachable only from this machine.
+services:
+  zebra:
+    environment:
+      ZEBRA_NETWORK__NETWORK: Regtest
+      ZEBRA_MINING__MINER_ADDRESS: tmSRd1r8gs77Ja67Fw1JcdoXytxsyrLTPJm  # throwaway, regtest only
+    ports: !reset []
+  caddy:
+    ports: !override
+      - "127.0.0.1:18443:443"

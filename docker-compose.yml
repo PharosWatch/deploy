@@ -1,5 +1,5 @@
 # One regional stack: Zebra -> lightwalletd -> Caddy (TLS). Only Caddy is published.
-# Facts verified from the Zebra book and lightwalletd README (2026-12-18). NOT yet run end to end.
+# Run end to end on a local regtest chain (scripts/smoke.sh). NOT yet run on mainnet or testnet.
 x-logging: &logging           # cap container logs so they cannot fill the disk
   driver: json-file
   options:
@@ -18,6 +18,9 @@ services:
     volumes:
       - zebra-cache:/home/zebra/.cache/zebra
     cap_drop: [ALL]
+    # The image starts as root, takes ownership of the cache directory, then drops to
+    # uid 10001 (zebrad itself runs with no capabilities). Without these it restart-loops.
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     networks: [internal, outbound]               # outbound for Zcash P2P (8233)
     ports:

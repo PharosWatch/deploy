@@ -2,7 +2,7 @@
 
 A reference setup for running a Zcash light-wallet server on one host with Docker Compose. Part of [PharosWatch](https://github.com/PharosWatch).
 
-> **Status:** the files pass `docker compose config`, but the stack **has not been run end to end**. Do not rely on it in production yet.
+> **Status:** the images build and the stack runs end to end on a local regtest chain. It **has not been synced on mainnet or testnet**, so disk, memory and sync time are unmeasured. Do not rely on it in production yet.
 
 ## What is in the stack
 
@@ -36,6 +36,14 @@ lwd-conformance check your.domain:443              # from another machine
 
 `lwd-conformance` comes from the [conformance](https://github.com/PharosWatch/conformance) repo. Expect failures until the node has synced and lightwalletd has built its block cache. Then add the server to your [monitor](https://github.com/PharosWatch/monitor) config.
 
+## Smoke test
+
+```sh
+LWD_CONFORMANCE=/path/to/lwd-conformance scripts/smoke.sh
+```
+
+It builds the images, starts the stack on a private regtest chain, mines 120 blocks runs the conformance checks through Caddy's TLS on `127.0.0.1:18443` and confirms the rate limit rejects a burst, then removes its containers and volumes. It does not touch a stack you are already running.
+
 ## Settings
 
 | Variable | Meaning |
@@ -54,7 +62,7 @@ lwd-conformance check your.domain:443              # from another machine
 
 ## Not yet verified
 
-The Caddy rate-limit plugin build, the lightwalletd Dockerfile and image name, and the disk space needed.
+A mainnet or testnet sync, certificate issue for a public domain, and the disk space needed.
 
 ## License
 
